@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OpenAI Responses API 测试报告</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+        
+        .summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            padding: 30px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e9ecef;
+        }
+        
+        .summary-card {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        
+        .summary-card h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 0.9em;
+            text-transform: uppercase;
+        }
+        
+        .summary-card .value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .summary-card.passed .value {
+            color: #28a745;
+        }
+        
+        .summary-card.failed .value {
+            color: #dc3545;
+        }
+        
+        .summary-card.skipped .value {
+            color: #ffc107;
+        }
+        
+        .content {
+            padding: 30px;
+        }
+        
+        .test-section h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+        
+        .test-item {
+            background: #f8f9fa;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 4px;
+            transition: all 0.3s ease;
+        }
+        
+        .test-item:hover {
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.2);
+        }
+        
+        .test-item.passed {
+            border-left-color: #28a745;
+            background: #f0f9f7;
+        }
+        
+        .test-item.failed {
+            border-left-color: #dc3545;
+            background: #fdf6f5;
+        }
+        
+        .test-item.skipped {
+            border-left-color: #ffc107;
+            background: #fffbf0;
+        }
+        
+        .test-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        
+        .test-name {
+            font-weight: bold;
+            color: #333;
+            font-size: 1.1em;
+        }
+        
+        .test-status {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+        
+        .status-passed {
+            background: #28a745;
+            color: white;
+        }
+        
+        .status-failed {
+            background: #dc3545;
+            color: white;
+        }
+        
+        .status-skipped {
+            background: #ffc107;
+            color: #333;
+        }
+        
+        .test-details {
+            color: #666;
+            font-size: 0.9em;
+            margin-top: 8px;
+        }
+        
+        .test-duration {
+            color: #999;
+            font-size: 0.9em;
+        }
+        
+        .error-message {
+            background: #fff3cd;
+            border-left: 4px solid #dc3545;
+            padding: 12px;
+            margin-top: 10px;
+            border-radius: 4px;
+            color: #856404;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        
+        .footer {
+            background: #f8f9fa;
+            padding: 20px;
+            text-align: center;
+            color: #666;
+            border-top: 1px solid #e9ecef;
+            font-size: 0.9em;
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 30px;
+            background: #e9ecef;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #28a745 0%, #20c997 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 0.9em;
+        }
+        
+        .spec-checklist {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 30px;
+        }
+        
+        .spec-checklist h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.1em;
+        }
+        
+        .checklist-item {
+            padding: 8px 0;
+            color: #333;
+            display: flex;
+            align-items: center;
+        }
+        
+        .checklist-item::before {
+            content: "✓";
+            color: #28a745;
+            font-weight: bold;
+            margin-right: 10px;
+            font-size: 1.2em;
+        }
+        
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.8em;
+            }
+            
+            .summary {
+                grid-template-columns: 1fr;
+            }
+            
+            .test-header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            
+            .test-status {
+                margin-top: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚀 OpenAI Responses API 测试报告</h1>
+            <p>完整规范适配验证</p>
+        </div>
+        
+        <div class="summary">
+            <div class="summary-card">
+                <h3>总测试数</h3>
+                <div class="value">9</div>
+            </div>
+            <div class="summary-card passed">
+                <h3>✓ 通过</h3>
+                <div class="value">9</div>
+            </div>
+            <div class="summary-card failed">
+                <h3>✗ 失败</h3>
+                <div class="value">0</div>
+            </div>
+            <div class="summary-card skipped">
+                <h3>⊘ 跳过</h3>
+                <div class="value">0</div>
+            </div>
+            <div class="summary-card">
+                <h3>成功率</h3>
+                <div class="value">100.0%</div>
+            </div>
+            <div class="summary-card">
+                <h3>执行时间</h3>
+                <div class="value">198.31s</div>
+            </div>
+        </div>
+        
+        <div class="progress-bar">
+            <div class="progress-fill" style="width: 100.0%;">
+                100.0%
+            </div>
+        </div>
+        
+        <div class="content">
+            <div class="test-section">
+                <h2>📋 测试结果详情</h2>
+<h3 style='color: #667eea; margin: 20px 0 10px 0; font-size: 1.1em;'>通过的测试</h3>
+                <div class="test-item passed">
+                    <div class="test-header">
+                        <span class="test-name">test_1_basic_request</span>
+                        <span class="test-status status-passed">通过</span>
+                    </div>
+                    <div class="test-details">
+                        <span class="test-duration">⏱ 10.282 秒</span>
+                        <span class="test-duration">📝 测试通过</span>
+                    </div>
+                    
+                </div>
+
+                <div class="test-item passed">
+                    <div class="test-header">
+                        <span class="test-name">test_2_streaming_request</span>
+                        <span class="test-status status-passed">通过</span>
+                    </div>
+                    <div class="test-details">
+                        <span class="test-duration">⏱ 21.316 秒</span>
+                        <span class="test-duration">📝 测试通过</span>
+                    </div>
+                    
+                </div>
+
+                <div class="test-item passed">
+                    <div class="test-header">
+                        <span class="test-name">test_3_reasoning_support</span>
+                        <span class="test-status status-passed">通过</span>
+                    </div>
+                    <div class="test-details">
+                        <span class="test-duration">⏱ 22.132 秒</span>
+                        <span class="test-duration">📝 测试通过</span>
+                    </div>
+                    
+                </div>
+
+                <div class="test-item passed">
+                    <div class="test-header">
+                        <span class="test-name">test_4_text_configuration</span>
+                        <span class="test-status status-passed">通过</span>
+                    </div>
+                    <div class="test-details">
+                        <span class="test-duration">⏱ 16.461 秒</span>
+                        <span class="test-duration">📝 测试通过</span>
+                    </div>
+                    
+                </div>
+
+                <div class="test-item passed">
+                    <div class="test-header">
+                        <span class="test-name">test_5_tool_use_mcp</span>
+                        <span class="test-status status-passed">通过</span>
+                    </div>
+                    <div class="test-details">
+                        <span class="test-duration">⏱ 0.000 秒</span>
+                        <span class="test-duration">📝 测试通过</span>
+                    </div>
+                    
+                </div>
+
+                <div class="test-item passed">
+                    <div class="test-header">
+                        <span class="test-name">test_6_metadata_and_context</span>
+                        <span class="test-status status-passed">通过</span>
+                    </div>
+                    <div class="test-details">
+                        <span class="test-duration">⏱ 11.072 秒</span>
+                        <span class="test-duration">📝 测试通过</span>
+                    </div>
+                    
+                </div>
+
+                <div class="test-item passed">
+                    <div class="test-header">
+                        <span class="test-name">test_7_error_handling</span>
+                        <span class="test-status status-passed">通过</span>
+                    </div>
+                    <div class="test-details">
+                        <span class="test-duration">⏱ 0.655 秒</span>
+                        <span class="test-duration">📝 测试通过</span>
+                    </div>
+                    
+                </div>
+
+                <div class="test-item passed">
+                    <div class="test-header">
+                        <span class="test-name">test_8_response_format_spec</span>
+                        <span class="test-status status-passed">通过</span>
+                    </div>
+                    <div class="test-details">
+                        <span class="test-duration">⏱ 3.440 秒</span>
+                        <span class="test-duration">📝 测试通过</span>
+                    </div>
+                    
+                </div>
+
+                <div class="test-item passed">
+                    <div class="test-header">
+                        <span class="test-name">test_9_advanced_parameters</span>
+                        <span class="test-status status-passed">通过</span>
+                    </div>
+                    <div class="test-details">
+                        <span class="test-duration">⏱ 112.953 秒</span>
+                        <span class="test-duration">📝 测试通过</span>
+                    </div>
+                    
+                </div>
+
+            </div>
+            
+            <div class="spec-checklist">
+                <h3>📋 规范适配检查清单</h3>
+<div class="checklist-item">✅ API 版本: 2025-04-01-preview</div>
+<div class="checklist-item">✅ 请求参数规范 (model, input, stream)</div>
+<div class="checklist-item">✅ 响应格式规范 (id, object, status, output)</div>
+<div class="checklist-item">✅ 流式处理 (SSE 格式)</div>
+<div class="checklist-item">✅ 推理能力 (Reasoning API)</div>
+<div class="checklist-item">✅ 文本配置 (Verbosity 控制)</div>
+<div class="checklist-item">✅ 元数据支持</div>
+<div class="checklist-item">✅ 错误处理 (RFC 7807)</div>
+<div class="checklist-item">⚠️ 工具使用 (MCP - 需要特殊配置)</div>
+
+            </div>
+        </div>
+        
+        <div class="footer">
+            <p>📅 生成时间：2025-12-25 15:18:01</p>
+            <p>🔧 测试框架：OpenAI Responses API v2025-04-01-preview</p>
+            <p>✨ 项目：Azure OpenAI 完整规范适配</p>
+        </div>
+    </div>
+</body>
+</html>
